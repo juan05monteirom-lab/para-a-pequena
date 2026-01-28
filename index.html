@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Assinado smurf</title>
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        background: black;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+    }
+
+    canvas {
+        display: none;
+    }
+
+    /* Tela inicial */
+    .start-screen {
+        position: fixed;
+        inset: 0;
+        background: black;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+    }
+
+    .start-button {
+        padding: 18px 40px;
+        font-size: 22px;
+        color: #00c8ff;
+        background: transparent;
+        border: 2px solid #00c8ff;
+        border-radius: 40px;
+        cursor: pointer;
+        text-shadow: 0 0 10px #00c8ff;
+        box-shadow: 0 0 20px rgba(0,200,255,.6);
+        transition: all 0.3s;
+    }
+
+    .start-button:hover {
+        background: #00c8ff;
+        color: black;
+        box-shadow: 0 0 40px #00c8ff;
+    }
+</style>
+</head>
+<body>
+
+<!-- Tela inicial -->
+<div class="start-screen" id="startScreen">
+    <button class="start-button" onclick="startAnimation()">
+        Clique aqui 💙
+    </button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+// 🔒 Bloquear clique direito
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// 🔊 FUNÇÃO DE SOM (AudioContext)
+function playClickSound() {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+
+    oscillator.type = "sine";      // som suave
+    oscillator.frequency.value = 880; // tom bonito (A5)
+
+    gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioCtx.currentTime + 0.25
+    );
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime + 0.25);
+}
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let cx = canvas.width / 2;
+let cy = canvas.height / 2;
+
+let t = 0;
+const particles = [];
+const TOTAL = 1200;
+const floatingHearts = [];
+let started = false;
+
+// forma matemática do coração
+function heartShape(angle, scale) {
+    const x = scale * 16 * Math.pow(Math.sin(angle), 3);
+    const y = -scale * (
+        13 * Math.cos(angle)
+        - 5 * Math.cos(2 * angle)
+        - 2 * Math.cos(3 * angle)
+        - Math.cos(4 * angle)
+    );
+    return { x, y };
+}
+
+// partículas do coração principal
+for (let i = 0; i < TOTAL; i++) {
+    particles.push({
+        a: Math.random() * Math.PI * 2,
+        r: Math.random(),
+        speed: Math.random() * 0.02 + 0.01
+    });
+}
+
+// cria corações flutuantes
+function createFloatingHeart() {
+    if (!started) return;
+
+    floatingHearts.push({
+        x: Math.random() * canvas.width,
+        y: canvas.height + 20,
+        size: Math.random() * 10 + 10,
+        speed: Math.random() * 0.6 + 0.4,
+        alpha: 1
+    });
+}
+
+// animação principal
+function animate() {
+    if (!started) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // coração azul de partículas
+    ctx.fillStyle = "#00c8ff";
+    particles.forEach(p => {
+        p.a += p.speed;
+        const pos = heartShape(p.a, 12 + Math.sin(t + p.r * 10));
+        const x = cx + pos.x;
+        const y = cy + pos.y;
+
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // texto central
+    ctx.font = "bold 34px Arial";
+    ctx.fillStyle = "#66e3ff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#00c8ff";
+    ctx.shadowBlur = 20;
+    ctx.fillText("Te amo", cx, cy);
+    ctx.shadowBlur = 0;
+
+    // corações flutuando
+    floatingHearts.forEach((h, i) => {
+        ctx.globalAlpha = h.alpha;
+        ctx.font = `${h.size}px Arial`;
+        ctx.fillStyle = "#00c8ff";
+        ctx.fillText("💙", h.x, h.y);
+
+        h.y -= h.speed;
+        h.alpha -= 0.002;
+
+        if (h.alpha <= 0) {
+            floatingHearts.splice(i, 1);
+        }
+    });
+
+    ctx.globalAlpha = 1;
+    t += 0.02;
+    requestAnimationFrame(animate);
+}
+
+// botão inicia tudo + SOM
+function startAnimation() {
+    playClickSound(); // 🔊 agora funciona SEMPRE
+
+    document.getElementById("startScreen").style.display = "none";
+    canvas.style.display = "block";
+    started = true;
+    animate();
+}
+
+// cria corações continuamente
+setInterval(createFloatingHeart, 250);
+
+// ajuste ao redimensionar
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cx = canvas.width / 2;
+    cy = canvas.height / 2;
+});
+</script>
+
+</body>
+</html>
